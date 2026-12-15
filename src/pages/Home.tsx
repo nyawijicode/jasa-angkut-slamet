@@ -1213,6 +1213,7 @@ export default function Home() {
   useEffect(() => {
     const sectionIds = SECTION_IDS;
     let ticking = false;
+    let pendingSyncTimer = 0;
 
     function detectSection(): string {
       const scrollY = window.scrollY;
@@ -1245,6 +1246,19 @@ export default function Home() {
       setActiveNav((prev) => (prev === current ? prev : current));
     }
 
+    function scheduleSyncAfterSuppress() {
+      if (pendingSyncTimer) window.clearTimeout(pendingSyncTimer);
+      const delay = Math.max(
+        0,
+        navSyncSuppressUntilRef.current - performance.now() + 30,
+      );
+      pendingSyncTimer = window.setTimeout(() => {
+        pendingSyncTimer = 0;
+        if (performance.now() < navSyncSuppressUntilRef.current) return;
+        syncSection();
+      }, delay);
+    }
+
     function onScroll() {
       if (ticking) return;
       ticking = true;
@@ -1255,7 +1269,10 @@ export default function Home() {
         // penanda tidak melompati section perantara. Di luar itu, penanda
         // mengikuti scroll secara langsung di semua halaman; alamat tetap memakai
         // path halaman dan tidak ditulis ulang.
-        if (performance.now() < navSyncSuppressUntilRef.current) return;
+        if (performance.now() < navSyncSuppressUntilRef.current) {
+          scheduleSyncAfterSuppress();
+          return;
+        }
         syncSection();
       });
     }
@@ -1275,6 +1292,7 @@ export default function Home() {
     return () => {
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("hashchange", onHashChange);
+      if (pendingSyncTimer) window.clearTimeout(pendingSyncTimer);
     };
   }, []);
 

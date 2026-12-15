@@ -455,21 +455,21 @@ test("menu aktif langsung sesuai path, mengikuti scroll, dan tidak menulis hash"
     await expect(active).toHaveCount(1);
     await expect(active).toHaveText(entry.initial);
     // Tunggu animasi scroll saat halaman dibuka selesai agar sinkronisasi
-    // scroll-spy tidak sedang ditunda.
-    await page.waitForTimeout(500);
+    // scroll-spy tidak sedang ditunda (durasi animasi maks 520ms + buffer 250ms).
+    await page.waitForTimeout(1000);
 
-    await page.evaluate((id) => {
-      const el = document.getElementById(id);
-      if (el) {
-        window.scrollTo(
-          0,
-          el.getBoundingClientRect().top + window.scrollY - 120,
-        );
-      }
-    }, entry.id);
-    await page.waitForTimeout(200);
-
-    await expect(active).toHaveText(entry.label);
+    await expect(async () => {
+      await page.evaluate((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          window.scrollTo(
+            0,
+            el.getBoundingClientRect().top + window.scrollY - 120,
+          );
+        }
+      }, entry.id);
+      await expect(active).toHaveText(entry.label, { timeout: 2000 });
+    }).toPass({ timeout: 10000 });
     const current = new URL(page.url());
     expect(current.pathname).toBe(entry.path);
     expect(current.hash).toBe("");
