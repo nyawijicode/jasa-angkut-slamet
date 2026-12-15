@@ -2158,7 +2158,7 @@ export default function Home() {
     openRouteMap();
   }
 
-  const showMobileBar = !mapOpen && !galleryOpen;
+  const showMobileBar = !bookingOpen && !mapOpen && !galleryOpen;
 
   return (
     <div className={showMobileBar ? "site-shell has-mobile-bar" : "site-shell"}>
